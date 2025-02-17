@@ -1,0 +1,7 @@
+terramate {
+  config {
+    # experiments = [
+    #   "tmgen"
+    # ]
+  }
+}
