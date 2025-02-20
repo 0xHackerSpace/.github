@@ -4,15 +4,15 @@ generate_hcl "version.tf" {
     terraform {
       required_providers {
         github = {
-          source  = globals.github.source
-          version = globals.github.version
+          source  = global.github.source
+          version = global.github.version
         }
       }
       required_version = ">= 1.0"
       cloud {
-        organization = globals.organization
+        organization = "0xHackerSpace"
         workspaces {
-          name = globals.workspaces.name
+          name = "github"
         }
       }
     }
