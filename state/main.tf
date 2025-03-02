@@ -54,6 +54,17 @@ resource "github_actions_secret" "github_secret_tf_token_app_terraform_io" {
   plaintext_value = var.TF_TOKEN_APP_TERRAFORM_IO
 }
 
+# resource "github_organization_project" "project" {
+#   name = "A project"
+#   body = "This is a organization project."
+# }
+
+# module "repo_teste" {
+#   source = "./modules/gh_repo"
+#   repo_name = "repo_teste"
+#   repo_description = "This is a test repository"
+# }
+
 module "repo" {
   source = "./modules/project"
   project_name = "repo"

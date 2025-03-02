@@ -16,6 +16,7 @@ generate_hcl "repo.tf" {
     repository   = [terramate.stack.name]
     organization = "0xHackerSpace"
   }
+  condition   = tm_contains(terramate.stack.tags, "repo")
 
   content {
     tm_dynamic "resource" {

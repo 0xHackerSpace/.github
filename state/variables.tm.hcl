@@ -1,5 +1,6 @@
 
 generate_hcl "variables.tf" {
+  condition   = !tm_contains(terramate.stack.tags, "module")
   content {
 
     variable "GH_APP_ID" {

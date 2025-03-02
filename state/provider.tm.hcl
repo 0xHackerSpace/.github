@@ -1,5 +1,6 @@
 
 generate_hcl "version.tf" {
+  condition   = !tm_contains(terramate.stack.tags, "module")
   content {
     terraform {
       required_providers {
