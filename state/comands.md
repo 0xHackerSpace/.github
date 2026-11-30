@@ -11,5 +11,5 @@ Created stack /state/stacks/vpc
 terramate create \
   module/gh_project \
   --name "gh_project" \
-  --tags "github" \
+  --tags "github,module" \
   --description "Stack to manage the main VPC" --no-generate
