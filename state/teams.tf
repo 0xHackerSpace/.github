@@ -12,6 +12,10 @@ locals {
       description = "General contributors"
       privacy     = "closed"
     }
+    wxyz-contributors = {
+      description = "General contributors"
+      privacy     = "closed"
+    }
   }
 }
 
@@ -21,4 +25,13 @@ resource "github_team" "teams" {
   name        = each.key
   description = each.value.description
   privacy     = each.value.privacy
+}
+
+
+resource "github_team_members" "team_members" {
+  team_slug = github_team.teams["contributors"].slug
+  members {
+    username = "IanGabrielSousaDev"
+  }
+
 }

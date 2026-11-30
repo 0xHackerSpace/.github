@@ -1,0 +1,55 @@
+[{
+    "config": {
+        "credentials": [
+            "ghp_yourGitHubTokenHere",
+            "token"
+        ]
+    }
+},
+[
+    {
+        "name": "Example — use credentials injected by AAP",
+        "hosts": "webservers",
+        "gather_facts": false,
+        "vars": {
+            "cred_username": "{{ lookup('env','CRED_USERNAME')  }}",
+            "cred_password": "{{ lookup('env','CRED_PASSWORD')  }}"
+        },
+        "tasks": [
+            {
+                "name": "Verify credential arrived (username only - don't print secrets)",
+                "ansible.builtin.debug": {
+                    "msg": "running with user={{ cred_username }}"
+                }
+            },
+            {
+                "name": "Call internal API using AAP-injected credentials (sensitive)",
+                "ansible.builtin.uri": {
+                    "url": "https://internal.api.example/health",
+                    "method": "GET",
+                    "url_username": "{{ cred_username }}",
+                    "url_password": "{{ cred_password }}",
+                    "return_content": true,
+                    "status_code": 200
+                },
+                "no_log": true,
+                "register": "api_check"
+            },
+            {
+                "name": "Show API JSON keys (without secrets)",
+                "ansible.builtin.debug": {
+                    "var": "api_check.json"
+                },
+                "no_log": false
+            },
+            {
+                "name": "Example: create a file using the credential username (idempotent)",
+                "ansible.builtin.copy": {
+                    "dest": "/tmp/aap_user_info.txt",
+                    "content": "Credential username: {{ cred_username }}\n(credential password hidden)",
+                    "mode": "0600"
+                }
+            }
+        ]
+    }
+]]

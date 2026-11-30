@@ -1,0 +1,61 @@
+package community.rbac
+
+# Policy: Implement RBAC for open source community management
+# Decision shape: {deny: [string]} for auditable decisions
+# Assumptions: Input contains user roles and requested actions on resources
+
+# Define role hierarchy and permissions
+roles := {
+    "admin": {"manage_roles", "manage_repos", "approve_changes", "vote", "comment"},
+    "manager": {"manage_repos", "approve_changes", "vote", "comment"},
+    "approver": {"approve_changes", "vote", "comment"},
+    "voter": {"vote", "comment"}
+}
+
+# Default deny if no explicit allow rule matches
+default allow := false
+
+# Helper: Check if user has required role or higher
+has_permission(user_role, required_permission) {
+    # Get permissions for user's role
+    role_permissions := roles[user_role]
+    # Check if required permission exists in role's permission set
+    required_permission in role_permissions
+}
+
+# Rule: Allow action if user has appropriate role permission
+allow {
+    # Verify input contains required fields
+    input.user.role
+    input.requested_action
+    
+    # Normalize role to lowercase
+    role := lower(input.user.role)
+    
+    # Check if role exists and has permission
+    has_permission(role, input.requested_action)
+}
+
+# Rule: Deny with reason if role is missing or invalid
+deny[reason] {
+    not input.user.role
+    reason := "user role is required"
+}
+
+deny[reason] {
+    role := lower(input.user.role)
+    not roles[role]
+    reason := sprintf("invalid role: %v", [input.user.role])
+}
+
+# Rule: Deny with reason if action is not allowed for role
+deny[reason] {
+    role := lower(input.user.role)
+    not has_permission(role, input.requested_action)
+    reason := sprintf("role %v cannot perform action %v", [role, input.requested_action])
+}
+
+# Helper: Case-insensitive string normalize
+lower(s) := x {
+    x := lower_ascii(s)
+}

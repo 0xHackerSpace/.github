@@ -1,0 +1,22 @@
+package github
+
+# Default to allow if no explicit deny rules match
+default allow = true
+
+# Deny rule example (customize based on your needs)
+deny[msg] {
+    false  # Replace with actual conditions
+    msg := "Policy violation detected"
+}
+
+# Warning rule example
+warn[msg] {
+    false  # Replace with actual conditions
+    msg := "Warning: Potential policy concern"
+}
+
+# Helper function example
+is_valid(input) {
+    # Add validation logic here
+    true
+}

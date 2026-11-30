@@ -7,7 +7,10 @@ terraform {
     tfe = {
       version = "~> 0.79.0"
     }
-
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5"
+    }
   }
   required_version = ">= 1.15"
   cloud {
@@ -30,11 +33,47 @@ provider "github" {
     # pem_file        = file(var.GH_APP_PRIVATE_KEY_PATH) # this is for local file
   }
 }
+provider "github" {
+  alias = "ianoliv"
+  owner = "IanOliv"
+  app_auth {
+    id              = var.GH_APP_ID
+    installation_id = "54847336"
+    # installation_id = var.GH_APP_INSTALLATION_ORGANIZATION_ID
+    pem_file = var.GH_APP_PRIVATE_KEY
+    # pem_file        = file(var.GH_APP_PRIVATE_KEY_PATH) # this is for local file
+  }
+}
+
+provider "github" {
+  alias = "yepa"
+  owner = "yepa-org"
+  app_auth {
+    id              = var.GH_APP_ID
+    installation_id = "161249924"
+    # installation_id = var.GH_APP_INSTALLATION_ORGANIZATION_ID
+    pem_file = var.GH_APP_PRIVATE_KEY
+    # pem_file        = file(var.GH_APP_PRIVATE_KEY_PATH) # this is for local file
+  }
+}
+
+
+
 
 provider "tfe" {
   hostname = "app.terraform.io"
   token    = var.TF_TOKEN_APP_TERRAFORM_IO
 }
+
+# provider "cloudflare" {
+#   api_key = var.CLOUDFLARE_API_KEY 
+#   api_email = "ian.oliv@outlook.com"
+# }
+provider "cloudflare" {
+  api_token = var.CLOUDFLARE_API_TOKEN
+}
+
+
 
 
 data "github_repository" "github" {
@@ -93,28 +132,3 @@ resource "github_actions_variable" "gh_ai_model" {
   variable_name = "GH_AI_MODEL"
   value         = var.GH_AI_MODEL
 }
-
-
-
-
-# resource "tfe_project" "config" {
-#   organization = data.tfe_organization.HackerSpace.name
-#   name = "config"
-# }
-
-# resource "tfe_variable_set" "test" {
-#   name              = "Project-owned Varset"
-#   description       = "Varset that is owned and managed by a project."
-#   organization      = data.tfe_organization.HackerSpace.name
-#   parent_project_id = tfe_project.config.id
-# }
-
-
-# resource "tfe_variable" "test-a" {
-#   key             = "seperate_variable"
-#   value           = "my_value_name"
-#   category        = "terraform"
-#   description     = "a useful description"
-#   variable_set_id = tfe_variable_set.test.id
-# }
-

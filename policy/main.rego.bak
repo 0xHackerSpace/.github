@@ -1,0 +1,99 @@
+# File: .github/policy/main.rego
+# Base policy for use with conftest (compatible with OPA 1.9).
+# Customize rules below. Conftest looks for "deny" (and optionally "warn") rules.
+
+package main
+
+import rego.v1
+
+
+
+remote_credentials contains msg if {
+    response :=http.send({"method": "get", "url": "https://www.google.com", "tls_use_system_certs": true })
+
+    response.body != ""
+    msg := sprintf("Remote call response body: %v", [response.body])
+
+}
+
+
+
+
+
+
+
+
+credentials contains msg if {
+    some  credential in input[0].config.credentials
+    # trace(print("Found credential: %v", credential))
+    credential != ""
+
+    msg := sprintf("%v", [credential])
+}
+
+mapped_vars contains msg if {
+	some playbook in input[1]
+    vars := playbook.vars
+    some name, credential  in vars
+    some credential_allowed in credentials
+    
+    countAl:=strings.count(credential,credential_allowed)
+    
+    countAl>0
+    
+	msg := sprintf("%v", [name])
+}
+
+
+tasks_debug_credentials contains msg if {
+	
+    some playbook in input[1]
+    some task in playbook.tasks
+    task["ansible.builtin.debug"]
+    task["ansible.builtin.debug"].msg
+    
+    debg_msg := task["ansible.builtin.debug"].msg
+    
+    some credential_allowed in mapped_vars
+    
+   	count_credential :=  strings.count(debg_msg,credential_allowed)
+   
+    count_credential>0
+    
+    msg := sprintf("Task using Debug and print the ' %v ' var in the playbook ' %v ' task '%v' ", [credential_allowed,playbook.name,task.name])
+}
+
+
+tasks_debug_credentials contains msg if {
+	
+    some playbook in input[1]
+    some task in playbook.tasks
+    task["ansible.builtin.debug"]
+    task["ansible.builtin.debug"].var
+    
+    debg_msg := task["ansible.builtin.debug"].var
+    
+    some credential_allowed in mapped_vars
+    
+   	count_credential :=  strings.count(debg_msg,credential_allowed)
+   
+    count_credential>0
+    
+    msg := sprintf("Task using Debug and print the  %v var in the var  ", [debg_msg])
+}
+
+
+deny contains msg if {
+    # some tasks in tasks_debug_credentials
+    count(tasks_debug_credentials) > 0
+    some task in tasks_debug_credentials
+    msg := task
+}
+
+# deny contains msg if {
+#     every credential in input[0].config.credentials
+#     # trace(cdsdslpkkedential)
+#     # credential != ""
+#     true 
+#     msg := sprintf("%v", [credential])
+# }
