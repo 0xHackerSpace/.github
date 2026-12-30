@@ -1,6 +1,6 @@
 name: Novo projeto
 description: Propor um novo projeto (board do GitHub Projects) da org e os repositórios que ele reúne
-title: "[Projeto] "
+title: "feat(projeto): "
 body:
   - type: markdown
     attributes:

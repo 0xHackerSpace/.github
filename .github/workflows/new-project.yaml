@@ -19,8 +19,8 @@ permissions:
 
 jobs:
   criar:
-    # Só issues do template. Quem abriu precisa ser membro da org: conferido abaixo (o repo é público).
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Projeto]')
+    # Só issues do template (título Conventional Commits: feat(projeto): <nome>). Quem abriu precisa ser membro da org: conferido abaixo (o repo é público).
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, 'feat(projeto):')
     runs-on: ubuntu-latest
     steps:
       # O GITHUB_TOKEN não cria projeto de org: usa o GitHub App da org
