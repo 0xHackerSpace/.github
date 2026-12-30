@@ -1,0 +1,100 @@
+name: Novo projeto
+
+# Atende a issue do template new-project: cria (ou reaproveita) o board do
+# GitHub Projects da org, liga a ele os repositórios listados e comenta o resultado.
+# Repositórios novos não são criados aqui: a org cria repos pelo Terraform em 0xHackerSpace/state.
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Número da issue new-project
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  criar:
+    # Só issues do template. Quem abriu precisa ser membro da org: conferido abaixo (o repo é público).
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Projeto]')
+    runs-on: ubuntu-latest
+    steps:
+      # O GITHUB_TOKEN não cria projeto de org: usa o GitHub App da org
+      # (precisa de "Projects: read and write" na org e acesso aos repos).
+      - uses: actions/create-github-app-token@v1
+        id: app
+        with:
+          app-id: ${{ vars.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      # author_association do evento não marca MEMBER quando a participação na org é privada.
+      - name: Conferir se quem abriu é membro da org
+        id: membro
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+          AUTOR: ${{ github.event.issue.user.login || github.actor }}
+        run: |
+          if estado=$(gh api "orgs/$OWNER/memberships/$AUTOR" --jq .state 2>erro); then :; else estado=""; fi
+          if grep -q 'HTTP 403' erro 2>/dev/null; then
+            echo "::error::O GitHub App não pode ler os membros da org (precisa de Members: read)."
+            exit 1
+          fi
+          if [[ $estado == active ]]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::$AUTOR não é membro ativo da org: nada a fazer."; fi
+
+      - name: Criar o board e ligar os repositórios
+        if: steps.membro.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        run: |
+          set -euo pipefail
+          # O corpo da issue é texto de quem a abriu: só entra no shell como dado, validado.
+          body=$(GH_TOKEN=$ISSUE_TOKEN gh issue view "$ISSUE" -R "$REPO" --json body --jq .body | tr -d '\r')
+          secao() { awk -v h="### $1" '$0==h{f=1;next} /^### /{f=0} f' <<<"$body" | sed '/^_No response_$/d;/^[[:space:]]*$/d'; }
+
+          nome=$(secao "Nome do projeto" | head -1 | xargs)
+          if [[ ! $nome =~ ^[A-Za-z0-9._\ -]{1,64}$ ]]; then
+            GH_TOKEN=$ISSUE_TOKEN gh issue comment "$ISSUE" -R "$REPO" \
+              --body "Nome do projeto inválido. Use até 64 letras, números, espaço, ponto, hífen ou sublinhado."
+            exit 1
+          fi
+
+          num=$(gh project list --owner "$OWNER" --limit 200 --format json \
+            | jq -r --arg t "$nome" '.projects[] | select(.title == $t and (.closed | not)) | .number' | head -1)
+          if [[ -n $num ]]; then
+            acao="já existia e foi reaproveitado"
+          else
+            num=$(gh project create --owner "$OWNER" --title "$nome" --format json --jq .number)
+            acao="foi criado"
+          fi
+          url=$(gh project view "$num" --owner "$OWNER" --format json --jq .url)
+          gh project item-add "$num" --owner "$OWNER" --url "https://github.com/$REPO/issues/$ISSUE" >/dev/null
+
+          ligados="" falhas=""
+          while read -r r; do
+            [[ -z $r ]] && continue
+            if [[ $r =~ ^$OWNER/[A-Za-z0-9._-]+$ ]] && gh project link "$num" --owner "$OWNER" --repo "${r#*/}" >/dev/null 2>&1; then
+              ligados+="- [$r](https://github.com/$r)"$'\n'
+            else
+              falhas+="- \`${r//\`/}\`"$'\n'
+            fi
+          done < <(secao "Repositórios existentes" | tr -s ' \t' '\n')
+
+          novos=$(secao "Repositórios novos")
+          {
+            echo "O board [$nome]($url) $acao, e esta issue entrou nele."
+            if [[ -n $ligados ]]; then printf '\n**Repositórios ligados**\n%s' "$ligados"; fi
+            if [[ -n $falhas ]]; then printf '\n**Não liguei** (fora da org, inexistentes ou sem acesso do App)\n%s' "$falhas"; fi
+            if [[ -n $novos ]]; then printf '\n**Repositórios novos**: crie pelo Terraform em `%s/state` e depois rode este workflow de novo pela aba Actions.\n' "$OWNER"; fi
+          } > comentario.md
+          GH_TOKEN=$ISSUE_TOKEN gh issue comment "$ISSUE" -R "$REPO" --body-file comentario.md

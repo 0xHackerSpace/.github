@@ -1,0 +1,42 @@
+name: Novo projeto
+description: Propor um novo projeto (board do GitHub Projects) da org e os repositórios que ele reúne
+title: "[Projeto] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cada projeto da 0xHackerSpace é um board do [GitHub Projects](https://github.com/orgs/0xHackerSpace/projects) que junta issues e PRs de um ou mais repositórios (ex.: `openapi` reúne `gh-openapi` e `terraform-provider-openapi`).
+  - type: input
+    id: nome
+    attributes:
+      label: Nome do projeto
+      description: Nome curto do board.
+      placeholder: openapi
+    validations:
+      required: true
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: O que o projeto quer entregar e por quê.
+    validations:
+      required: true
+  - type: textarea
+    id: repos
+    attributes:
+      label: Repositórios existentes
+      description: Um por linha, no formato `0xHackerSpace/<repo>`. Os itens desses repos entram no board.
+      placeholder: |
+        0xHackerSpace/gh-openapi
+        0xHackerSpace/terraform-provider-openapi
+  - type: textarea
+    id: repos-novos
+    attributes:
+      label: Repositórios novos
+      description: Repos que ainda precisam ser criados para o projeto, com uma linha sobre cada um. Deixe vazio se não houver.
+      placeholder: "0xHackerSpace/<repo>: o que vai ter nele"
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Links, decisões já tomadas, projetos relacionados.
